@@ -3,6 +3,10 @@ from aiogram.types import (ReplyKeyboardMarkup,
                            InlineKeyboardMarkup,
                            KeyboardButton)
 
+from aiogram.fsm.context import FSMContext
+from aiogram.types import Message, CallbackQuery
+
+
 
 
 
@@ -47,3 +51,25 @@ def getMonths():
 
     monthsButton.append([InlineKeyboardButton(text="Отменить", callback_data="exit")])
     return InlineKeyboardMarkup(inline_keyboard=monthsButton)
+
+
+
+def get_confirm_button_keyboard():
+    button = [
+        [InlineKeyboardButton(text="Добавить кнопку", callback_data="add_button")],
+        [InlineKeyboardButton(text="Продолжить без кнопки", callback_data="no_button")],
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=button)
+
+
+
+async def added_keyboards(message, state):
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(
+                text=(await state.get_data()).get('text_button'),
+                url=f'{message.text}'
+            )
+        ]
+    ])
+    return keyboard

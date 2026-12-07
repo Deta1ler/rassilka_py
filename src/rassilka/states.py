@@ -1,7 +1,8 @@
 from aiogram.fsm.state import State, StatesGroup
 
 
-#class Add(StatesGroup):
-   # sum = State()   # sum название стейта с конекретной группы, не более того 
-    #description = State()
-
+class Steps(StatesGroup):
+    get_message = State()
+    q_button = State()
+    get_text_button = State()
+    get_url_button = State()

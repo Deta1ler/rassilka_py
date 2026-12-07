@@ -1,12 +1,12 @@
 from aiogram import Bot, Dispatcher
 import asyncio
 from .router import router
-import os
-from dotenv import load_dotenv
+import os                      
+from dotenv import load_dotenv 
 
 
 
-load_dotenv()
+load_dotenv() #функция что считывает пари ключ значения с енв
 
 bot_token = os.getenv("BOT_TOKEN")
 if not bot_token:
