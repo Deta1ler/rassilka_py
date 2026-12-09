@@ -6,7 +6,7 @@ from aiogram.filters.state import StateFilter
 from .kb import get_confirm_button_keyboard, added_keyboards
 from .states import Steps
 from aiogram import Bot
-
+from rassilka.request import Request
 
 
 from aiogram.types import (ReplyKeyboardMarkup,
@@ -75,6 +75,8 @@ async def get_url_button(message: Message, bot: Bot, state: FSMContext):
     await confirm(message, bot, message_id, chat_id, keyboard)
 
 
+
+
 async def confirm(message: Message, bot: Bot,  message_id: int, chat_id: int, reply_markup: InlineKeyboardMarkup=None):
     await bot.copy_message(chat_id, chat_id, message_id, reply_markup=reply_markup)
     await message.answer(f"Вот сообщение которое будет отправлено. Потверди.",
@@ -93,8 +95,8 @@ async def confirm(message: Message, bot: Bot,  message_id: int, chat_id: int, re
                              ]
                          ]))
 
-
-#async def sender_decide(callback: CallbackQuery, bot: Bot, state: FSMContext, request: Request)
+#@router.callback_query(F.data == "confirm_sender")
+#async def sender_decide(callback: CallbackQuery, bot: Bot, state: FSMContext, request: Request):
 #    data = await state.get_data()
 #    message_id = data.get('message_id')
 #    chat_id = data.get('chat_id')
@@ -102,9 +104,56 @@ async def confirm(message: Message, bot: Bot,  message_id: int, chat_id: int, re
 #    url_button = data.get('text_button')
 #    name_camp = data.get('name_camp')
 #
-#    if callback.data == 'confrim_sender':
+#    if callback.data == 'confirm_sender':
+#        print("1")
 #        await callback.message.edit_text(f"Начинаю рассылку", reply_markup=None)
+#
+#        if  not await request.check_table(name_camp):
+#            await request.create_users_table(name_camp)
+#        await callback.message.answer(f"Успешно разослали рекламное сообщение")
 #    elif callback.data == 'cancel_sender':
 #        await callback.message.edit_text(f"Отменил рассылку", reply_markup=None)
 #
 #    await state.clear
+
+
+@router.callback_query(F.data.in_({"confirm_sender", "cancel_sender"}))
+async def sender_decide(
+    callback: CallbackQuery,
+    state: FSMContext,
+    request: Request,
+) -> None:
+    await callback.answer()
+
+    data = await state.get_data()
+    name_camp = data.get("name_camp")
+
+    if callback.data == "confirm_sender":
+        print("1")
+
+        if not name_camp:
+            await callback.message.edit_text(
+                "Не найдено название кампании в состоянии.",
+                reply_markup=None,
+            )
+            await state.clear()
+            return
+
+        if not await request.check_table(name_camp):
+            await request.create_table(name_camp)
+            await request.seed_test_user(name_camp)
+
+        await callback.message.edit_text(
+            f"Начинаю рассылку. Таблица `{name_camp}` готова.",
+            reply_markup=None,
+        )
+        # Здесь дальше пойдёт сама отправка сообщения пользователям
+        await callback.message.answer(f"Успешно разослали рекламное сообщение")
+        await request.delete_table(name_camp)
+    elif callback.data == "cancel_sender":
+        await callback.message.edit_text(
+            "Отменил рассылку.",
+            reply_markup=None,
+        )
+
+    await state.clear()
