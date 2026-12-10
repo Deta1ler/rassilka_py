@@ -5,6 +5,7 @@ import os
 from dotenv import load_dotenv 
 import asyncpg
 from rassilka.dbmiddleware import DbSession
+from .sender_list import SenderList
 
 
 load_dotenv() #функция что считывает пари ключ значения с енв
@@ -14,7 +15,7 @@ if not bot_token:
     raise RuntimeError("Не задан BOT_TOKEN в .env")
 
 
-async def on_startup(dispatcher: Dispatcher) -> None:
+async def on_startup(dispatcher: Dispatcher, bot: Bot) -> None:
     pool = await asyncpg.create_pool(
         host="localhost",
         port=5432,
@@ -26,7 +27,9 @@ async def on_startup(dispatcher: Dispatcher) -> None:
     )
     # Сохраняем пул в контексте диспетчера, чтобы до него можно было дотянуться при старте / в middleware
     dispatcher["db_pool"] = pool   #решаем проблему scope, то есть локально видимости poo
+    dispatcher["senderlist"] = SenderList(bot, pool)
     dispatcher.update.middleware(DbSession(pool))
+    
 
 async def on_shutdown(dispatcher: Dispatcher) -> None:
     pool: asyncpg.Pool | None = dispatcher.get("db_pool")

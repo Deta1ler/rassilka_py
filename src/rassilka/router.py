@@ -7,6 +7,7 @@ from .kb import get_confirm_button_keyboard, added_keyboards
 from .states import Steps
 from aiogram import Bot
 from rassilka.request import Request
+from .sender_list import SenderList
 
 
 from aiogram.types import (ReplyKeyboardMarkup,
@@ -122,10 +123,15 @@ async def sender_decide(
     callback: CallbackQuery,
     state: FSMContext,
     request: Request,
+    senderlist: SenderList
 ) -> None:
     await callback.answer()
 
     data = await state.get_data()
+    message_id = data.get('message_id')
+    chat_id = data.get('chat_id')
+    text_button = data.get('text_button')
+    url_button = data.get('url_button')
     name_camp = data.get("name_camp")
 
     if callback.data == "confirm_sender":
@@ -148,8 +154,9 @@ async def sender_decide(
             reply_markup=None,
         )
         # Здесь дальше пойдёт сама отправка сообщения пользователям
+        count = await senderlist.broadcaster(name_camp, chat_id, message_id, text_button, url_button)
         await callback.message.answer(f"Успешно разослали рекламное сообщение")
-        await request.delete_table(name_camp)
+        #await request.delete_table(name_camp)
     elif callback.data == "cancel_sender":
         await callback.message.edit_text(
             "Отменил рассылку.",
